@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +28,14 @@ jobs:
       - name: Install dependencies
         run: |
           pip install playwright requests
-          playwright install --with-deps chromium
+          ok=0
+          for i in 1 2 3; do
+            sudo apt-get update || true
+            if playwright install --with-deps chromium; then ok=1; break; fi
+            echo "Install failed, retrying ($i of 3)..."
+            sleep 15
+          done
+          [ "$ok" = 1 ]
 
       - name: Restore last-seen state
         uses: actions/cache@v4
@@ -42,3 +49,4 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TEST_PING: ${{ inputs.test }}
+          
